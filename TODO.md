@@ -24,6 +24,7 @@ Nothing in this file is a commitment. Items may change, be re-prioritized, or be
 - Implement [Event Subscriptions](https://docs.ns-api.com/docs/event-subscriptions-1) as webhook triggers in this node via the [subscriptions](https://docs.ns-api.com/reference/readsubscriptions) API endpoint.
 - Implement [Synchronous Requests](https://docs.ns-api.com/docs/async-202-vs-sync-200) for creates on supported endpoints (a NetSapiens feature that returns the newly created resource immediately instead of a job ID).
 - Add a way to easily review [CDR Field Mappings](https://docs.ns-api.com/docs/cdr-field-mappings) within the node for easy reference.
+- Dial plans / dial rules: add UI-driven create/update/delete for dial rules, and make every dial-rule read pass an explicit `limit` — a bare list of a plan's rules returns at most 100. `dial-rule-application` also accepts values outside the published enum (for example `<Cloud PBX Features>`), so the field must allow free text.
 - Add a way to easily review [Application Mappings in Phone Numbers and Dial Rules](https://docs.ns-api.com/docs/application-mapping-in-phonenumbers-dialrules) within the node for easy reference.
 - ~~Consider supporting access/refresh tokens for authentication via [`POST /tokens`](https://docs.ns-api.com/reference/post_tokens-1).~~ **Done** — OAuth2 password grant credential added with automatic token caching and refresh in version 0.2.4.
 
