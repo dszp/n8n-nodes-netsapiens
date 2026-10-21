@@ -50,6 +50,14 @@ export const operationOverrides: Record<string, OperationOverride> = {
 	// is now a real 44.4.10 core spec, which classifies it correctly, so the hand-patch is gone.
 	// Add a manual minApiVersion here only for an endpoint a core serves but does not document.
 
+	// ── Event Subscriptions: the spec leaves the DELETE body undocumented ──
+	// Observed on a v44 cluster with a Reseller token: `domain` is optional, and sending it for a
+	// subscription whose domain was deleted returns 401 Invalid Scope. Must stay under 200 chars.
+	DeleteSubscription: {
+		description:
+			'Body must include {"subscription_id": "<id>"}. Add "domain" only if needed: it is optional, and sending a deleted domain returns 401 Invalid Scope.',
+	},
+
 	// ── Images: Consolidate FileUpload into Base64 "Upload" operations ──
 	UpdateImageFileUpload: { hidden: true },
 	CreateImageBase64: { displayName: 'Create Image from Upload' },

@@ -4,6 +4,13 @@ All notable changes to the n8n-nodes-netsapiens project will be documented in th
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Fixed
+
+- **Operation description overrides now take effect.** `OperationOverride.description` was declared in `overrides/operations.overrides.ts` but never read, so an override could rename or hide an operation but not describe it. The operation picker now uses an override's description ahead of the spec's (a "May require NetSapiens API v45+" note still wins).
+- **Delete a Subscription now says what its body needs.** The spec leaves the body undocumented; the operation now notes that it must include `subscription_id`, and that `domain` is optional — sending a deleted domain returns `401 Invalid Scope`.
+
 ## [0.3.0] - 2026-07-27
 
 ### Fixed

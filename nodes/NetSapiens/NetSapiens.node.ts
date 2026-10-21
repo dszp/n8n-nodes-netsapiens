@@ -2139,8 +2139,8 @@ function getOperationOptionsForResource(resource: string): Options[] {
 			const minVersion = override?.minApiVersion ?? o.minApiVersion;
 			// Use raw summary for action (better for AI agents), falling back to label
 			const actionText = o.summary ?? label;
-			// For description, prioritize version note, then spec description
-			const specDescription = o.description?.trim() || undefined;
+			// For description, prioritize version note, then override, then spec description
+			const specDescription = override?.description ?? (o.description?.trim() || undefined);
 			const descriptionText = minVersion
 				? `May require NetSapiens API v${minVersion}+`
 				: specDescription
