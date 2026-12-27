@@ -243,6 +243,12 @@ export function replacePathParams(pathTemplate: string, pathParams: Record<strin
 			return match;
 		}
 
+		// URL parsing resolves "." and "..", and encodeURIComponent leaves dots alone, so a user of ".."
+		// would turn a request for one user into a request for the whole domain.
+		if (/^\.{1,2}$/.test(String(value))) {
+			throw new Error(`The value of "${key}" cannot be "." or ".."`);
+		}
+
 		return encodeURIComponent(String(value));
 	});
 }

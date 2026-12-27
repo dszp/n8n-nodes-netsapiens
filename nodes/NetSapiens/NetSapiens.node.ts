@@ -1846,9 +1846,57 @@ const resellerAwareOperationIds = operations
 	.filter((op) => op.parameters.some((p) => p.in === 'query' && p.name === 'reseller'))
 	.map((op) => op.id);
 
+/** Every operation that lists call records: all calls, one domain, one user, and the two searches. */
+const cdrListOperationIds = new Set<string>(
+	operations.filter((op) => op.method === 'GET' && op.path.endsWith('/cdrs')).map((op) => op.id),
+);
+
+/** Every read that takes a date range: call records, statistics, queue reports and the audit logs. */
+const dateRangeOperationIds = new Set<string>(
+	operations
+		.filter(
+			(op) =>
+				op.method === 'GET' &&
+				op.parameters.some((p) => p.in === 'query' && p.name === 'datetime-start'),
+		)
+		.map((op) => op.id),
+);
+
+/**
+ * The server ignores an offset and reads the clock time as UTC, so `$now.toISO()` would shift the range by
+ * hours (seen on CDRs, statistics and queue reports, API 45.1). Convert a value that names its moment
+ * exactly; leave any other text as the user wrote it.
+ */
+function toUtcRangeBound(value: unknown): unknown {
+	if (value instanceof Date) {
+		return value.toISOString();
+	}
+	if (value && typeof value === 'object' && typeof (value as { toMillis?: unknown }).toMillis === 'function') {
+		return new Date((value as { toMillis: () => number }).toMillis()).toISOString();
+	}
+	if (typeof value === 'string' && /\d{2}:\d{2}.*[+-]\d{2}:?\d{2}$/.test(value.trim())) {
+		const ms = Date.parse(value.trim());
+		return Number.isNaN(ms) ? value : new Date(ms).toISOString();
+	}
+	return value;
+}
+
+/** The three operations on `/sipflow` differ only in `type`, so each starts with its own. */
+const sipFlowTypeDefaults: Record<string, string> = {
+	GetSipFlow: 'call_trace',
+	GetCradle2Grave: 'cradle_to_grave',
+	GetCallTrace: 'csv',
+};
+
 function isOffsetPaginationOperation(op: (typeof operations)[number]): boolean {
 	if (op.method !== 'GET') {
 		return false;
+	}
+
+	// The spec gives the two CDR searches no `start` or `limit`, but the server accepts both, and
+	// without them it returns only the first 100 calls.
+	if (cdrListOperationIds.has(op.id)) {
+		return true;
 	}
 
 	const start = op.parameters.find((p) => p.in === 'query' && p.name === 'start');
@@ -1950,6 +1998,14 @@ async function requestAllPages(
 			!Array.isArray(response)
 		) {
 			return [toIDataObject(response)];
+		}
+
+		// Stopping here would return part of the list as if it were all of it.
+		if (loops > 1 && normalized.length === 0 && !Array.isArray(response)) {
+			throw new NodeOperationError(
+				context.getNode(),
+				`The server stopped returning a list after ${aggregated.length} results. Try again, or turn off Return All Results and read a smaller range.`,
+			);
 		}
 
 		const page = normalized.map((entry) => toIDataObject(entry));
@@ -2860,11 +2916,13 @@ function buildOperationParameterFields(): INodeProperties[] {
 			}
 
 			if (param.in === 'query' && param.name === 'type' && effectiveResource === 'Call Traces & Cradle to Grave') {
+				// The rule wants a literal, but each operation starts with its own value.
+				// eslint-disable-next-line n8n-nodes-base/node-param-default-missing
 				fields.push({
 					displayName: 'Type',
 					name: fieldName,
 					type: 'options',
-					default: 'csv',
+					default: sipFlowTypeDefaults[op.id] ?? 'call_trace',
 					required: param.required,
 					displayOptions: fieldDisplayOptions,
 					description: param.description,
@@ -4921,7 +4979,10 @@ export class NetSapiens implements INodeType {
 						pathParams[param.name] = effectiveValue;
 					} else {
 						if (effectiveValue !== '' && effectiveValue !== undefined && effectiveValue !== null) {
-							queryParams[param.name] = effectiveValue;
+							queryParams[param.name] =
+								dateRangeOperationIds.has(operation.id) && param.name.startsWith('datetime-')
+									? toUtcRangeBound(effectiveValue)
+									: effectiveValue;
 						}
 					}
 				}
@@ -5537,6 +5598,12 @@ export class NetSapiens implements INodeType {
 					}
 				}
 
+				// Without this, a page of more than 100 calls comes back with about 30 fields instead of 100, and
+				// the codec, audio counters and trace link are among those missing (API 45.1).
+				if (cdrListOperationIds.has(operation.id)) {
+					queryParams.raw = 'yes';
+				}
+
 				if (offsetPaginatedOperationIds.has(operation.id) && operation.method === 'GET') {
 					const returnAll = Boolean(
 						this.getNodeParameter(paginationParamName(operation.id, 'returnAll'), itemIndex, true),
@@ -5548,7 +5615,13 @@ export class NetSapiens implements INodeType {
 							qs: Object.keys(queryParams).length ? (queryParams as IDataObject) : undefined,
 						});
 
+						// A call that ends during the read pushes older calls onto the next page, so one can arrive twice.
+						const seenCallIds = new Set<unknown>();
 						for (const entry of aggregated) {
+							if (cdrListOperationIds.has(operation.id) && entry.id) {
+								if (seenCallIds.has(entry.id)) continue;
+								seenCallIds.add(entry.id);
+							}
 							returnData.push({ json: entry, pairedItem: { item: itemIndex } });
 						}
 						continue;

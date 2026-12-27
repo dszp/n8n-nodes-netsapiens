@@ -8,6 +8,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- **CDR (Call History): "Search CDRs for Domain" and "Read CDRs for Site in Domain" can now return every call.** Both returned only the first 100 calls, with no sign that there were more. They now have Return All Results, Start and Limit, like the other CDR operations. Return All Results is on by default, so an existing workflow can return more items than before. To keep the old behavior, turn it off.
+- **A date range with an offset now selects the right hours**, for CDRs, queue, agent and DNIS statistics, and abandoned-call reports. The server ignores the offset and reads the clock time as UTC, so `2026-01-05T12:00:00-05:00`, which is also what `$now` produces, meant noon UTC. Records near the ends of the range were left out or wrongly included, and totals were wrong. The node now converts such dates to UTC, and the times in the results are in UTC too. A date with no offset is still sent as written, and the server reads it as UTC.
+- **CDR (Call History): a Limit above 100 no longer drops fields.** The server cut each record from about 100 fields to about 30, and the codec, audio counters and SIP trace link were among those missing. Every CDR operation now asks for the full record.
+- **CDR (Call History): Return All Results no longer returns a call twice** when other calls end during the read.
+- **Call Traces & Cradle to Grave: each operation now returns what its name says.** Type defaulted to CSV for all three, so "Get Call Trace (SIPFlow)" and "Get Cradle to Grave Info" returned CSV unless you changed it. If an existing workflow uses one of those two and needs CSV, set Type to CSV.
+- **Return All Results reports an error when the server stops returning a list partway through.** It previously returned the part it had as if it were complete.
+- **Security: a path value of `.` or `..` is refused.** URL parsing resolves those, so a user of `..` turned a request for one user into a request for the whole domain. This matters when a workflow passes in a value from a webhook or form.
 - **Operation description overrides now take effect.** `OperationOverride.description` was declared in `overrides/operations.overrides.ts` but never read, so an override could rename or hide an operation but not describe it. The operation picker now uses an override's description ahead of the spec's (a "May require NetSapiens API v45+" note still wins).
 - **Delete a Subscription now says what its body needs.** The spec leaves the body undocumented; the operation now notes that it must include `subscription_id`, and that `domain` is optional — sending a deleted domain returns `401 Invalid Scope`.
 
