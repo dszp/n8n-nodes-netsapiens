@@ -68,6 +68,9 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Test
+        run: npm test
+
       - name: Ensure Trusted Publishing (no npm token auth)
         run: |
           rm -f ~/.npmrc

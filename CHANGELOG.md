@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-27
+
+Existing workflows can return different results after this update: more calls, the right hours for a date range that has an offset, and a trace in place of CSV. See the first, second and fifth items.
+
 ### Fixed
 
 - **CDR (Call History): "Search CDRs for Domain" and "Read CDRs for Site in Domain" can now return every call.** Both returned only the first 100 calls, with no sign that there were more. They now have Return All Results, Start and Limit, like the other CDR operations. Return All Results is on by default, so an existing workflow can return more items than before. To keep the old behavior, turn it off.
@@ -17,6 +21,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Security: a path value of `.` or `..` is refused.** URL parsing resolves those, so a user of `..` turned a request for one user into a request for the whole domain. This matters when a workflow passes in a value from a webhook or form.
 - **Operation description overrides now take effect.** `OperationOverride.description` was declared in `overrides/operations.overrides.ts` but never read, so an override could rename or hide an operation but not describe it. The operation picker now uses an override's description ahead of the spec's (a "May require NetSapiens API v45+" note still wins).
 - **Delete a Subscription now says what its body needs.** The spec leaves the body undocumented; the operation now notes that it must include `subscription_id`, and that `domain` is optional — sending a deleted domain returns `401 Invalid Scope`.
+
+### Added
+
+- Automated tests for the requests the node builds (`npm test`). They run in CI and before each publish. `npm run test:live` runs a read-only check against a real server.
 
 ## [0.3.0] - 2026-07-27
 

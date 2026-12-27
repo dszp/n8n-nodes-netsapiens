@@ -214,9 +214,11 @@ Full reference also available in `.windsurf/rules/n8n-nodes-building-guide.md`.
 
 ## CI/CD
 
-- **CI** (`.github/workflows/ci.yml`): Runs lint + build on PRs and pushes to main (Node 22)
+- **CI** (`.github/workflows/ci.yml`): Runs lint + build + tests on PRs and pushes to main (Node 22)
 - **Release** (`.github/workflows/release-publish.yml`): Publishes to npm on GitHub Release using OIDC trusted publishing with provenance
-- **No automated tests** — testing is manual via `npm run dev` against NetSapiens instances
+- **Tests** (`test/`, plain `node:test`, not published): `npm test` runs the built node against a stand-in server, so run `npm run build` first. CI and the publish workflow run it. When you fix a request bug, add a case there.
+- **Live check**: `NS_SERVER=... NS_API_KEY=... NS_TEST_DOMAIN=... npm run test:live` is read-only and prints no call details. Run it after a NetSapiens upgrade; the offline tests cannot see a change in the server.
+- The UI itself is still tested by hand with `npm run dev`
 
 ## Key Documentation Links
 

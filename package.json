@@ -1,6 +1,6 @@
 {
     "name": "n8n-nodes-netsapiens",
-    "version": "0.3.0",
+    "version": "0.4.0",
     "description": "n8n Community Node for connecting to and querying NetSapiens-based VoIP phone switch/PBX. ",
     "license": "MIT",
     "homepage": "",
@@ -25,6 +25,8 @@
         "build": "npm run generate && n8n-node build",
         "build:watch": "tsc --watch",
         "dev": "n8n-node dev",
+        "test": "node --test test/requests.test.js",
+        "test:live": "node --test test/live.js",
         "lint": "n8n-node lint",
         "lint:fix": "n8n-node lint --fix",
         "release": "n8n-node release"
