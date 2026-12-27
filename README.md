@@ -91,7 +91,7 @@ Only NetSapiens API version 2 supports API keys, and this node only connects to 
 Uses the OAuth2 password grant flow (`POST /ns-api/v2/tokens`) to obtain an access token using client credentials and a username/password.
 
 - **Server**: Your NetSapiens API hostname (without protocol)
-- **Client ID**: OAuth2 client identifier. Format varies by installation (e.g., `86716.apiscripts`, `teammateapi.uptimetm`).
+- **Client ID**: OAuth2 client identifier. Format varies by installation (e.g., `12345.apiscripts`, `teammateapi.uptimetm`).
 - **Client Secret**: OAuth2 client secret
 - **Username**: User login for OAuth2 authentication. Typically `user@domain` or `user@0000.territory.service`, but format may vary by installation.
 - **Password**: Password for the OAuth2 user
